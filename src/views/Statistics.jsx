@@ -100,8 +100,9 @@ export default function Statistics({ state, todayStr }) {
             if (!isFuture) {
                 if (percentage >= 1) bg = 'rgba(216, 235, 233, 0.9)';         
                 else if (percentage >= 0.7) bg = 'rgba(110, 221, 210, 0.9)';  
-                else if (percentage >= 0.4) bg = 'rgba(72, 189, 177, 0.7)';   
-                else if (percentage > 0) bg = 'rgba(79, 209, 197, 0.2)';      
+                else if (percentage >= 0.5) bg = 'rgba(72, 189, 177, 0.7)';  
+                else if (percentage >= 0.3) bg = 'rgba(79, 209, 196, 0.4)';      
+                else if (percentage > 0) bg = 'rgba(79, 209, 196, 0.15)';      
             }
 
             days.push(
@@ -139,7 +140,8 @@ export default function Statistics({ state, todayStr }) {
                         <div className="heatmap-legend">
                             <span>פחות</span>
                             <div className="heatmap-cell" style={{backgroundColor: 'var(--bg-color)'}}></div>
-                            <div className="heatmap-cell" style={{backgroundColor: 'rgba(79, 209, 197, 0.2)'}}></div>
+                            <div className="heatmap-cell" style={{backgroundColor: 'rgba(79, 209, 196, 0.15)'}}></div>
+                            <div className="heatmap-cell" style={{backgroundColor: 'rgba(79, 209, 196, 0.4)'}}></div>
                             <div className="heatmap-cell" style={{backgroundColor: 'rgba(72, 189, 177, 0.7)'}}></div>
                             <div className="heatmap-cell" style={{backgroundColor: 'rgba(110, 221, 210, 0.9)'}}></div>
                             <div className="heatmap-cell" style={{backgroundColor: 'rgba(216, 235, 233, 0.9)'}}></div>

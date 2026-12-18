@@ -819,3 +819,150 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     font-weight: bold;
     flex-shrink: 0;
 }
+
+/* ========================================= */
+/* התאמה לטלפון בלבד (לא משפיע על המחשב) */
+/* ========================================= */
+@media (max-width: 768px) {
+    body, #root {
+        flex-direction: column;
+        height: auto;
+        min-height: 100dvh;
+        max-height: none;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    /* הפיכת ה-Sidebar לתפריט עליון נגלל הצידה */
+    .sidebar {
+        width: 100%;
+        height: auto;
+        border-left: none;
+        border-bottom: 1px solid var(--border-color);
+        flex-shrink: 0;
+    }
+    .sidebar-logo {
+        padding: 12px 15px;
+        font-size: 20px;
+    }
+    .nav-links {
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px 10px;
+        gap: 6px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .nav-item {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 8px 12px;
+        font-size: 13px;
+        gap: 6px;
+    }
+    .divider, .sidebar-subtitle {
+        display: none;
+    }
+
+    /* תוכן ראשי */
+    .main-content {
+        padding: 15px;
+        height: auto;
+        overflow-y: visible;
+    }
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    .header h1 {
+        font-size: 22px;
+    }
+
+    /* גרידים וכרטיסים */
+    .dashboard-container {
+        max-height: none;
+        gap: 15px;
+    }
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    .dashboard-middle .task-list,
+    .dashboard-middle .habits-list,
+    .dashboard-middle .notes-list {
+        max-height: 300px;
+    }
+    .card {
+        padding: 15px;
+    }
+
+    /* KPI */
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 15px;
+    }
+    .kpi-card {
+        padding: 14px 10px;
+    }
+    .kpi-value {
+        font-size: 24px;
+    }
+
+    /* טפסים והוספת משימה */
+    .add-task-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .add-task-bar input,
+    .add-task-bar textarea,
+    .add-task-bar .btn-primary,
+    .date-input-group {
+        width: 100%;
+    }
+
+    /* רשימות ומשימות */
+    .task-item {
+        padding: 10px 12px;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .task-text {
+        font-size: 14px;
+    }
+
+    /* לוח שנה */
+    .calendar-full-wrapper {
+        height: auto !important;
+    }
+    .calendar-full-grid {
+        gap: 4px;
+        grid-template-rows: auto repeat(6, minmax(55px, auto));
+    }
+    .calendar-full-grid .calendar-day {
+        padding: 4px;
+        min-height: 55px !important;
+    }
+    .calendar-nav-header {
+        font-size: 18px;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .calendar-date {
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    /* חלון קופץ (Modal) */
+    .modal-content {
+        width: 95%;
+        max-height: 90dvh;
+    }
+    .modal-header,
+    .modal-body {
+        padding: 15px;
+    }
+}

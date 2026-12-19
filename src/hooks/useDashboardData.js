@@ -3,7 +3,6 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 const STORAGE_KEY = 'dashboard_app_data';
-// מזהה קבוע למסמך שלך בענן (אפשר לשנות לכל מחרוזת אקראית שתרצה)
 const DOC_REF = doc(db, 'dashboards', 'nir_personal_dashboard');
 
 export const getDateString = (dateObj) => {
@@ -24,50 +23,53 @@ const initialData = {
     scheduleEvents: []
 };
 
+const normalizeData = (data = {}) => ({
+    tasks: Array.isArray(data.tasks) ? data.tasks : [],
+    goals: Array.isArray(data.goals) ? data.goals : [],
+    habits: Array.isArray(data.habits) ? data.habits : [],
+    notes: Array.isArray(data.notes) ? data.notes : [],
+    marineAnimals: Array.isArray(data.marineAnimals) ? data.marineAnimals : [],
+    customPages: Array.isArray(data.customPages) ? data.customPages : [],
+    archive: Array.isArray(data.archive) ? data.archive : [],
+    scheduleEvents: Array.isArray(data.scheduleEvents) ? data.scheduleEvents : []
+});
+
+// פונקציית עזר לבדיקה אם יש בכלל נתונים במצב הנוכחי
+const isDataEmpty = (data) => {
+    return (
+        data.tasks.length === 0 &&
+        data.goals.length === 0 &&
+        data.habits.length === 0 &&
+        data.notes.length === 0 &&
+        data.marineAnimals.length === 0 &&
+        data.customPages.length === 0 &&
+        data.scheduleEvents.length === 0
+    );
+};
+
 export function useDashboardData() {
-    // 1. טעינה ראשונית מהירה מהזיכרון המקומי (מונע הבהוב של מסך ריק)
     const [state, setState] = useState(() => {
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                return {
-                    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-                    goals: Array.isArray(parsed.goals) ? parsed.goals : [],
-                    habits: Array.isArray(parsed.habits) ? parsed.habits : [],
-                    notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-                    marineAnimals: Array.isArray(parsed.marineAnimals) ? parsed.marineAnimals : [],
-                    customPages: Array.isArray(parsed.customPages) ? parsed.customPages : [],
-                    archive: Array.isArray(parsed.archive) ? parsed.archive : [],
-                    scheduleEvents: Array.isArray(parsed.scheduleEvents) ? parsed.scheduleEvents : []
-                };
-            }
+            if (saved) return normalizeData(JSON.parse(saved));
         } catch (e) {
             console.error('Error loading localStorage:', e);
         }
         return initialData;
     });
 
-    // דגל למניעת לולאת עדכונים אינסופית (כשהשינוי מגיע מהענן ולא מהמשתמש)
     const isRemoteUpdate = useRef(false);
+    // מונע כל כתיבה לענן עד שהתקבלה תשובה ראשונית מ-Firestore
+    const hasLoadedFromCloud = useRef(false);
 
-    // 2. האזנה לשינויים בזמן אמת מ-Firestore (סנכרון ממכשירים אחרים)
     useEffect(() => {
         const unsubscribe = onSnapshot(DOC_REF, (snapshot) => {
             if (snapshot.exists()) {
-                const cloudData = snapshot.data();
                 isRemoteUpdate.current = true;
-                setState({
-                    tasks: Array.isArray(cloudData.tasks) ? cloudData.tasks : [],
-                    goals: Array.isArray(cloudData.goals) ? cloudData.goals : [],
-                    habits: Array.isArray(cloudData.habits) ? cloudData.habits : [],
-                    notes: Array.isArray(cloudData.notes) ? cloudData.notes : [],
-                    marineAnimals: Array.isArray(cloudData.marineAnimals) ? cloudData.marineAnimals : [],
-                    customPages: Array.isArray(cloudData.customPages) ? cloudData.customPages : [],
-                    archive: Array.isArray(cloudData.archive) ? cloudData.archive : [],
-                    scheduleEvents: Array.isArray(cloudData.scheduleEvents) ? cloudData.scheduleEvents : []
-                });
+                setState(normalizeData(snapshot.data()));
             }
+            // רק אחרי שקיבלנו תשובה מהענן אנחנו מרשים לשמור חזרה לענן
+            hasLoadedFromCloud.current = true;
         }, (error) => {
             console.error('Error listening to Firestore:', error);
         });
@@ -75,18 +77,25 @@ export function useDashboardData() {
         return () => unsubscribe();
     }, []);
 
-    // 3. שמירה מקומית + העלאה לענן בכל שינוי מקומי
     useEffect(() => {
+        // שמירה מקומית
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
             console.error('Error saving to localStorage:', e);
         }
 
+        // הגנה 1: לא כותבים לענן לפני שטענו ממנו בפעם הראשונה
+        if (!hasLoadedFromCloud.current) return;
+
+        // הגנה 2: אם העדכון הגיע מהענן, לא שולחים אותו בחזרה לענן
         if (isRemoteUpdate.current) {
             isRemoteUpdate.current = false;
             return;
         }
+
+        // הגנה 3: לעולם לא נדרוס את הענן אם הכל ריק (למניעת מחיקה בטעות בעלייה ממכשיר נקי)
+        if (isDataEmpty(state)) return;
 
         setDoc(DOC_REF, state, { merge: true }).catch((error) => {
             console.error('Error saving to Firestore:', error);

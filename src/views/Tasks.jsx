@@ -1,11 +1,46 @@
 import React, { useState } from 'react';
 import { TaskItem } from '../components/TaskItem';
 
+const getTodayStr = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const sortTasks = (a, b, todayStr) => {
+    const getStartGroup = (startDate) => {
+        if (startDate && startDate <= todayStr) return 0; // תאריך התחלה בעבר או היום
+        if (!startDate) return 1;                          // ללא תאריך התחלה
+        return 2;                                          // תאריך התחלה עתידי
+    };
+
+    const groupA = getStartGroup(a.startDate);
+    const groupB = getStartGroup(b.startDate);
+
+    if (groupA !== groupB) return groupA - groupB;
+
+    if (a.startDate && b.startDate && a.startDate !== b.startDate) {
+        return a.startDate.localeCompare(b.startDate);
+    }
+
+    const dueA = a.dueDate || '9999-12-31';
+    const dueB = b.dueDate || '9999-12-31';
+    if (dueA !== dueB) {
+        return dueA.localeCompare(dueB);
+    }
+
+    return 0;
+};
+
 export default function Tasks({ tasks = [], onToggle, onDelete, onEdit, onAdd, onReorder, onClearCompleted }) {
     const [title, setTitle] = useState('');
     const [startDate, setStartDate] = useState('');
     const [dueDate, setDueDate] = useState('');
     const [draggedIdx, setDraggedIdx] = useState(null);
+
+    const todayStr = getTodayStr();
 
     const handleAdd = () => {
         if (title.trim()) {
@@ -27,7 +62,7 @@ export default function Tasks({ tasks = [], onToggle, onDelete, onEdit, onAdd, o
         if (e.target.showPicker) e.target.showPicker();
     };
 
-    const openTasks = tasks.filter(task => !task.completed);
+    const openTasks = tasks.filter(task => !task.completed).sort((a, b) => sortTasks(a, b, todayStr));
     const completedTasks = tasks.filter(task => task.completed);
 
     const handleDragStart = (e, index) => {
@@ -88,14 +123,12 @@ export default function Tasks({ tasks = [], onToggle, onDelete, onEdit, onAdd, o
             </div>
             
             <div style={{ overflow: 'visible' }}>
-                {/* כותרת עם מספר משימות פתוחות */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                     <span style={{ fontWeight: 'bold', fontSize: '15px' }}>
                         משימות פתוחות ({openTasks.length})
                     </span>
                 </div>
 
-                {/* בלוק משימות פתוחות */}
                 <ul className="task-list full-list" style={{ maxHeight: 'none', overflow: 'visible' }}>
                     {openTasks.length === 0 ? (
                         <li style={{ color: 'var(--text-muted)' }}>אין משימות פתוחות.</li>
@@ -126,7 +159,6 @@ export default function Tasks({ tasks = [], onToggle, onDelete, onEdit, onAdd, o
                     )}
                 </ul>
 
-                {/* בלוק משימות שבוצעו עם כפתור נקה הכל */}
                 {completedTasks.length > 0 && (
                     <div style={{ marginTop: '35px', borderTop: '1px solid var(--border-color)', paddingTop: '20px', overflow: 'visible' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>

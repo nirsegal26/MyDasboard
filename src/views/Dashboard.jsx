@@ -2,6 +2,31 @@ import React, { useState } from 'react';
 import { TaskItem } from '../components/TaskItem';
 import { MiniCalendar } from '../components/MiniCalendar';
 
+const sortTasks = (a, b, todayStr) => {
+    const getStartGroup = (startDate) => {
+        if (startDate && startDate <= todayStr) return 0; // תאריך התחלה בעבר או היום
+        if (!startDate) return 1;                          // ללא תאריך התחלה
+        return 2;                                          // תאריך התחלה עתידי
+    };
+
+    const groupA = getStartGroup(a.startDate);
+    const groupB = getStartGroup(b.startDate);
+
+    if (groupA !== groupB) return groupA - groupB;
+
+    if (a.startDate && b.startDate && a.startDate !== b.startDate) {
+        return a.startDate.localeCompare(b.startDate);
+    }
+
+    const dueA = a.dueDate || '9999-12-31';
+    const dueB = b.dueDate || '9999-12-31';
+    if (dueA !== dueB) {
+        return dueA.localeCompare(dueB);
+    }
+
+    return 0;
+};
+
 export default function Dashboard({ state, todayStr, onToggle, onDelete, onEdit, onAdd, onNavigate }) {
     const [newNote, setNewNote] = useState('');
     const [isTasksModalOpen, setIsTasksModalOpen] = useState(false);
@@ -29,7 +54,6 @@ export default function Dashboard({ state, todayStr, onToggle, onDelete, onEdit,
         setNewHabitText('');
     };
 
-    // סינון משימות פתוחות להיום
     const openTasksToday = (state.tasks || []).filter(task => {
         const isRelevantToday = !task.startDate || task.startDate <= todayStr;
         return isRelevantToday && !task.completed;
@@ -40,8 +64,10 @@ export default function Dashboard({ state, todayStr, onToggle, onDelete, onEdit,
         const isCompletedToday = task.completed && task.completedAt === todayStr;
         return (isRelevantToday && !task.completed) || isCompletedToday;
     }).sort((a, b) => {
-        if (a.completed === b.completed) return 0;
-        return a.completed ? 1 : -1;
+        if (a.completed !== b.completed) {
+            return a.completed ? 1 : -1;
+        }
+        return sortTasks(a, b, todayStr);
     });
 
     const currentDayOfWeek = new Date().getDay();
@@ -58,7 +84,6 @@ export default function Dashboard({ state, todayStr, onToggle, onDelete, onEdit,
             </div>
 
             <div className="dashboard-middle">
-                {/* 1. משימות פתוחות להיום עם מספר המשימות הפתוחות */}
                 <div className="card">
                     <div className="card-header hover-header" onClick={() => setIsTasksModalOpen(true)} title="לחץ לפתיחת כל המשימות בחלון">
                         <span>
@@ -78,7 +103,6 @@ export default function Dashboard({ state, todayStr, onToggle, onDelete, onEdit,
                     </ul>
                 </div>
 
-                {/* 2. מעקב הרגלים יומי */}
                 <div className="card">
                     <div className="card-header">
                         <span><i className="fa-solid fa-leaf" style={{color: 'var(--accent-teal)'}}></i> מעקב הרגלים יומי</span>
@@ -132,7 +156,6 @@ export default function Dashboard({ state, todayStr, onToggle, onDelete, onEdit,
                     </ul>
                 </div>
 
-                {/* 3. פתקים ורעיונות */}
                 <div className="card notes-card">
                     <div className="card-header">
                         <span><i className="fa-solid fa-pen-to-square" style={{color: 'var(--accent-teal)'}}></i> פתקים ורעיונות</span>

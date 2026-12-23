@@ -1,13 +1,49 @@
 import React, { useState } from 'react';
 import { TaskItem } from '../components/TaskItem';
 
+const getTodayStr = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const sortTasks = (a, b, todayStr) => {
+    const getStartGroup = (startDate) => {
+        if (startDate && startDate <= todayStr) return 0; // תאריך התחלה בעבר או היום
+        if (!startDate) return 1;                          // ללא תאריך התחלה
+        return 2;                                          // תאריך התחלה עתידי
+    };
+
+    const groupA = getStartGroup(a.startDate);
+    const groupB = getStartGroup(b.startDate);
+
+    if (groupA !== groupB) return groupA - groupB;
+
+    // אם שתיהן עם תאריך התחלה (עבר/היום או עתידי), מיין כרונולוגית לפי startDate
+    if (a.startDate && b.startDate && a.startDate !== b.startDate) {
+        return a.startDate.localeCompare(b.startDate);
+    }
+
+    // שובר שוויון שני: תג"ב (dueDate) - מוקדם יותר קודם, ללא תג"ב בסוף
+    const dueA = a.dueDate || '9999-12-31';
+    const dueB = b.dueDate || '9999-12-31';
+    if (dueA !== dueB) {
+        return dueA.localeCompare(dueB);
+    }
+
+    return 0;
+};
+
 export default function CustomPage({ page, onToggle, onDelete, onEdit, onAdd, onReorder, onClearCompleted }) {
     const [title, setTitle] = useState('');
     const [startDate, setStartDate] = useState('');
     const [dueDate, setDueDate] = useState('');
 
+    const todayStr = getTodayStr();
     const tasks = page.tasks || [];
-    const openTasks = tasks.filter(t => !t.completed);
+    const openTasks = tasks.filter(t => !t.completed).sort((a, b) => sortTasks(a, b, todayStr));
     const completedTasks = tasks.filter(t => t.completed);
 
     const handleAdd = () => {
